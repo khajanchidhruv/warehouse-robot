@@ -1,0 +1,154 @@
+<?xml version="1.0"?>
+<!--
+  Warehouse world v1 for the warehouse sorting robot (Gazebo Harmonic).
+  Layout: 10 x 10 m room, 3 rows of racks (2 racks per row), aisles ~2.4 m wide.
+  The robot spawns at the origin (0, 0), which is a free gap in the middle row.
+-->
+<sdf version="1.9">
+  <world name="warehouse">
+
+    <!-- ===== Simulation settings and required system plugins ===== -->
+    <!-- Without these plugins Gazebo has no physics, no GUI commands, and your lidar publishes nothing. -->
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+
+    <!-- ===== Light ===== -->
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows> <!-- shadows off: easier on the MX250 -->
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- ===== Floor ===== -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+          <material>
+            <ambient>0.6 0.6 0.6 1</ambient>
+            <diffuse>0.6 0.6 0.6 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ===== Walls: 10 x 10 m room, 0.2 m thick, 1 m high =====
+         pose = centre of the box. z = 0.5 because the wall is 1 m tall. -->
+    <model name="wall_north">
+      <static>true</static>
+      <pose>0 5 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>10.2 0.2 1</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>10.2 0.2 1</size></box></geometry>
+          <material><ambient>0.8 0.8 0.75 1</ambient><diffuse>0.8 0.8 0.75 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="wall_south">
+      <static>true</static>
+      <pose>0 -5 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>10.2 0.2 1</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>10.2 0.2 1</size></box></geometry>
+          <material><ambient>0.8 0.8 0.75 1</ambient><diffuse>0.8 0.8 0.75 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="wall_east">
+      <static>true</static>
+      <pose>5 0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 10.2 1</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 10.2 1</size></box></geometry>
+          <material><ambient>0.8 0.8 0.75 1</ambient><diffuse>0.8 0.8 0.75 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="wall_west">
+      <static>true</static>
+      <pose>-5 0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 10.2 1</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 10.2 1</size></box></geometry>
+          <material><ambient>0.8 0.8 0.75 1</ambient><diffuse>0.8 0.8 0.75 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- ===== Racks: 3 m long (x), 0.6 m deep (y), 1.5 m tall =====
+         Rows at y = +3, 0, -3. Two racks per row at x = -2.5 and +2.5,
+         leaving a 2 m gap in the middle of each row (the robot spawns in the middle one).
+         Naming: rack_<row>_<side>  (row A = north, B = middle, C = south; L = west, R = east) -->
+
+    <model name="rack_A_L">
+      <static>true</static>
+      <pose>-2.5 3 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>3 0.6 1.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>3 0.6 1.5</size></box></geometry>
+          <material><ambient>0.2 0.35 0.7 1</ambient><diffuse>0.2 0.35 0.7 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="rack_A_R">
+      <static>true</static>
+      <pose>2.5 3 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>3 0.6 1.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>3 0.6 1.5</size></box></geometry>
+          <material><ambient>0.2 0.35 0.7 1</ambient><diffuse>0.2 0.35 0.7 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="rack_B_L">
+      <static>true</static>
+      <pose>-2.5 0 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>3 0.6 1.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>3 0.6 1.5</size></box></geometry>
+          <material><ambient>0.2 0.35 0.7 1</ambient><diffuse>0.2 0.35 0.7 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="rack_B_R">
+      <static>true</static>
+      <pose>2.5 0 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>3 0.6 1.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>3 0.6 1.5</size></box></geometry>
+          <material><ambient>0.2 0.35 0.7 1</ambient><diffuse>0.2 0.35 0.7 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="rack_C_L">
+      <static>true</static>
+      <pose>-2.5 -3 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>3 0.6 1.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>3 0.6 1.5</size></box></geometry>
+          <material><ambient>0.2 0.35 0.7 1</ambient><diffuse>0.2 0.35 0.7 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="rack_C_R">
+      <static>true</static>
+      <pose>2.5 -3 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>3 0.6 1.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>3 0.6 1.5</size></box></geometry>
+          <material><ambient>0.2 0.35 0.7 1</ambient><diffuse>0.2 0.35 0.7 1</diffuse></material></visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>
