@@ -1,0 +1,62 @@
+<?xml version="1.0"?>
+<!-- Shared materials and inertia macros, used by every robot part.
+     Included once, from robot.urdf.xacro. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ===================== Materials ===================== -->
+  <material name="blue">
+    <color rgba="0.1 0.3 0.8 1.0"/>
+  </material>
+
+  <material name="grey">
+    <color rgba="0.5 0.5 0.5 1.0"/>
+  </material>
+
+  <material name="orange">
+    <color rgba="1.0 0.5 0.0 1.0"/>
+  </material>
+
+  <material name="yellow">
+    <color rgba="1.0 0.9 0.0 1.0"/>
+  </material>
+
+  <!-- ===================== Inertia macros =====================
+       xyz / rpy: centre of mass (match the visual origin of the link)
+  -->
+
+  <!-- Solid box, sides l (x), w (y), h (z):
+       Ixx = m/12 (w^2 + h^2), Iyy = m/12 (l^2 + h^2), Izz = m/12 (l^2 + w^2) -->
+  <xacro:macro name="box_inertia" params="m l w h xyz rpy">
+    <inertial>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <mass value="${m}"/>
+      <inertia ixx="${m/12 * (w*w + h*h)}" ixy="0" ixz="0"
+               iyy="${m/12 * (l*l + h*h)}" iyz="0"
+               izz="${m/12 * (l*l + w*w)}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- Solid cylinder, radius r, length h, axis along z:
+       Ixx = Iyy = m/12 (3r^2 + h^2), Izz = m r^2 / 2 -->
+  <xacro:macro name="cylinder_inertia" params="m r h xyz rpy">
+    <inertial>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <mass value="${m}"/>
+      <inertia ixx="${m/12 * (3*r*r + h*h)}" ixy="0" ixz="0"
+               iyy="${m/12 * (3*r*r + h*h)}" iyz="0"
+               izz="${m/2 * r*r}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- Solid sphere, radius r: I = 2/5 m r^2 -->
+  <xacro:macro name="sphere_inertia" params="m r xyz rpy">
+    <inertial>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <mass value="${m}"/>
+      <inertia ixx="${2/5 * m * r*r}" ixy="0" ixz="0"
+               iyy="${2/5 * m * r*r}" iyz="0"
+               izz="${2/5 * m * r*r}"/>
+    </inertial>
+  </xacro:macro>
+
+</robot>

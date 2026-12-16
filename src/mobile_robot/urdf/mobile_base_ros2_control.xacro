@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<!-- ros2_control for the two drive wheels (arm joints are NOT included: they
+     stay on the Gazebo JointPositionController plugins in arm_gazebo.xacro).
+     Uses joint names from mobile_base.xacro (include that first).
+
+     Chain:  /wheel_velocity_controller/commands  (Float64MultiArray, rad/s)
+               -> wheel_velocity_controller (forward_command_controller)
+               -> velocity command interfaces below
+               -> gz_ros2_control (GazeboSimSystem) spins the wheel joints in Gazebo
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Wheel speed limit for the command interface (rad/s).
+       10 rad/s x 0.10 m wheel radius = 1 m/s ground speed. -->
+  <xacro:property name="wheel_max_velocity" value="10.0"/>
+
+  <!-- ===================== Hardware description =====================
+       GazeboSimSystem is the "hardware" driver: it reads the joints' state
+       from Gazebo and writes the commanded velocities back to Gazebo.
+  -->
+  <xacro:macro name="wheel_ros2_control_joint" params="joint">
+    <joint name="${joint}">
+      <command_interface name="velocity">
+        <param name="min">${-wheel_max_velocity}</param>
+        <param name="max">${wheel_max_velocity}</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <ros2_control name="GazeboSimSystem" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+    <xacro:wheel_ros2_control_joint joint="base_left_wheel_joint"/>
+    <xacro:wheel_ros2_control_joint joint="base_right_wheel_joint"/>
+  </ros2_control>
+
+  <!-- ===================== Gazebo plugin =====================
+       Starts a controller_manager inside Gazebo, reads the <ros2_control>
+       block above from /robot_description, and loads the controller
+       settings from the YAML file. The controllers themselves are started
+       by the spawner nodes in launch/gazebo.launch.xml.
+  -->
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(find mobile_robot)/config/ros2_controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+
+</robot>

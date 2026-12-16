@@ -1,0 +1,89 @@
+<?xml version="1.0"?>
+<!-- Front camera: one box link fixed to the front face of the chassis,
+     plus the Gazebo Harmonic (gz-sim 8) camera sensor.
+     Uses materials and inertia macros from common_properties.xacro,
+     and base_link / base_length / base_height from mobile_base.xacro (include that first). -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- =====================================================================
+       Properties (metres, kg, rad)
+       ===================================================================== -->
+
+  <!-- Camera body (box) -->
+  <xacro:property name="camera_length" value="0.02"/>   <!-- along x (depth) -->
+  <xacro:property name="camera_width"  value="0.10"/>   <!-- along y -->
+  <xacro:property name="camera_height" value="0.04"/>   <!-- along z -->
+  <xacro:property name="camera_mass"   value="0.1"/>
+
+  <!-- Sensor settings -->
+  <xacro:property name="camera_update_rate" value="30"/>     <!-- Hz -->
+  <xacro:property name="camera_hfov"        value="1.047"/>  <!-- 60 deg -->
+  <xacro:property name="camera_img_width"   value="640"/>
+  <xacro:property name="camera_img_height"  value="480"/>
+  <xacro:property name="camera_clip_near"   value="0.05"/>
+  <xacro:property name="camera_clip_far"    value="100"/>
+
+  <!-- ===================== Camera link ===================== -->
+  <link name="camera_link">
+    <visual>
+      <geometry>
+        <box size="${camera_length} ${camera_width} ${camera_height}"/>
+      </geometry>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <material name="grey"/>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="${camera_length} ${camera_width} ${camera_height}"/>
+      </geometry>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </collision>
+    <xacro:box_inertia m="${camera_mass}" l="${camera_length}" w="${camera_width}" h="${camera_height}"
+                       xyz="0 0 0" rpy="0 0 0"/>
+  </link>
+
+  <!-- Camera sits against the front face of the chassis, half-way up, facing forward (+x) -->
+  <joint name="base_camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="${base_length/2 + camera_length/2} 0 ${base_height/2}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ===================== Gazebo camera sensor =====================
+       Publishes images on gz topic "camera/image_raw" and calibration on
+       "camera/camera_info". Bridge these to ROS 2 with ros_gz_bridge.
+  -->
+  <gazebo reference="camera_link">
+    <sensor name="camera" type="camera">
+      <always_on>true</always_on>
+      <visualize>true</visualize>
+      <update_rate>${camera_update_rate}</update_rate>
+      <topic>camera/image_raw</topic>
+      <gz_frame_id>camera_link</gz_frame_id>
+      <camera>
+        <camera_info_topic>camera/camera_info</camera_info_topic>
+        <horizontal_fov>${camera_hfov}</horizontal_fov>
+        <image>
+          <width>${camera_img_width}</width>
+          <height>${camera_img_height}</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>${camera_clip_near}</near>
+          <far>${camera_clip_far}</far>
+        </clip>
+      </camera>
+    </sensor>
+  </gazebo>
+
+  <!-- ===================== Sensors system =====================
+       Renders camera sensors. The default empty.sdf world does not load it,
+       so the robot loads it here.
+  -->
+  <gazebo>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+  </gazebo>
+
+</robot>

@@ -1,0 +1,32 @@
+# ros2_control controllers for the drive wheels.
+# Loaded by the gz_ros2_control plugin (urdf/mobile_base_ros2_control.xacro);
+# started by the spawner nodes in launch/gazebo.launch.xml.
+
+controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz: how often controllers read state and write commands
+    use_sim_time: true
+
+    # Declares which controllers exist and which plugin (type) each one is
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    wheel_velocity_controller:
+      type: forward_command_controller/ForwardCommandController
+
+# Publishes the wheel joints' position/velocity on /joint_states
+# (for robot_state_publisher). Arm joint states still come from Gazebo.
+joint_state_broadcaster:
+  ros__parameters:
+    use_sim_time: true
+
+# Takes std_msgs/Float64MultiArray on /wheel_velocity_controller/commands
+# and writes data[i] straight to joints[i]'s velocity interface (rad/s).
+# Order matters: data = [left, right].
+wheel_velocity_controller:
+  ros__parameters:
+    use_sim_time: true
+    joints:
+      - base_left_wheel_joint
+      - base_right_wheel_joint
+    interface_name: velocity

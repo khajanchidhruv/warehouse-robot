@@ -1,0 +1,112 @@
+<?xml version="1.0"?>
+<!-- Front 2D LiDAR: one cylinder link fixed to the front face of the chassis
+     (where the camera used to be), plus the Gazebo Harmonic (gz-sim 8) gpu_lidar sensor.
+     Uses materials and inertia macros from common_properties.xacro,
+     and base_link / base_length / base_height from mobile_base.xacro (include that first). -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- =====================================================================
+       Properties (metres, kg, rad)
+       ===================================================================== -->
+
+  <!-- LiDAR body (cylinder, axis vertical) -->
+  <xacro:property name="lidar_radius" value="0.035"/>
+  <xacro:property name="lidar_length" value="0.04"/>    <!-- along z -->
+  <xacro:property name="lidar_mass"   value="0.17"/>
+
+  <!-- Sensor settings.
+       The chassis blocks everything behind the front face, so only the front
+       180 deg is scanned (-90 deg = right, +90 deg = left).
+       min range must be larger than the housing radius, otherwise the sensor
+       sees itself. -->
+  <xacro:property name="lidar_update_rate" value="10"/>      <!-- Hz -->
+  <xacro:property name="lidar_samples"     value="360"/>     <!-- 0.5 deg per beam -->
+  <xacro:property name="lidar_min_angle"   value="${-pi/2}"/>
+  <xacro:property name="lidar_max_angle"   value="${pi/2}"/>
+  <xacro:property name="lidar_range_min"   value="0.12"/>
+  <xacro:property name="lidar_range_max"   value="12.0"/>
+  <xacro:property name="lidar_noise_std"   value="0.01"/>    <!-- metres -->
+
+  <!-- ===================== LiDAR link ===================== -->
+  <link name="lidar_link">
+    <visual>
+      <geometry>
+        <cylinder radius="${lidar_radius}" length="${lidar_length}"/>
+      </geometry>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <material name="grey"/>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="${lidar_radius}" length="${lidar_length}"/>
+      </geometry>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </collision>
+    <xacro:cylinder_inertia m="${lidar_mass}" r="${lidar_radius}" h="${lidar_length}"
+                            xyz="0 0 0" rpy="0 0 0"/>
+  </link>
+
+  <!-- LiDAR sits against the front face of the chassis, half-way up, facing forward (+x).
+       Scan plane is at base_height/2 above base_link (about 0.15 m above the ground). -->
+  <joint name="base_lidar_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+    <origin xyz="${base_length/2 + lidar_radius} 0 ${base_height/2}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ===================== Gazebo LiDAR sensor =====================
+       Publishes gz.msgs.LaserScan on gz topic "scan" (and a point cloud on
+       "scan/points"). Bridged to ROS 2 /scan (sensor_msgs/LaserScan) by
+       config/gazebo_bridge.yaml.
+       gz_frame_id is needed because the fixed joint is merged into base_link
+       when the URDF is converted to SDF; without it the frame id would not
+       match the TF tree.
+  -->
+  <gazebo reference="lidar_link">
+    <sensor name="lidar" type="gpu_lidar">
+      <always_on>true</always_on>
+      <visualize>true</visualize>
+      <update_rate>${lidar_update_rate}</update_rate>
+      <topic>scan</topic>
+      <gz_frame_id>lidar_link</gz_frame_id>
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>${lidar_samples}</samples>
+            <resolution>1</resolution>
+            <min_angle>${lidar_min_angle}</min_angle>
+            <max_angle>${lidar_max_angle}</max_angle>
+          </horizontal>
+          <!-- One vertical beam = 2D scan -->
+          <vertical>
+            <samples>1</samples>
+            <resolution>1</resolution>
+            <min_angle>0</min_angle>
+            <max_angle>0</max_angle>
+          </vertical>
+        </scan>
+        <range>
+          <min>${lidar_range_min}</min>
+          <max>${lidar_range_max}</max>
+          <resolution>0.01</resolution>
+        </range>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>${lidar_noise_std}</stddev>
+        </noise>
+      </lidar>
+    </sensor>
+  </gazebo>
+
+  <!-- ===================== Sensors system =====================
+       Renders gpu_lidar (and camera) sensors. The default empty.sdf world does
+       not load it, so the robot loads it here. Without it /scan stays silent.
+  -->
+  <gazebo>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+  </gazebo>
+
+</robot>

@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<!-- Gazebo Harmonic (gz-sim 8) control for the arm:
+     one position controller (PID) per revolute joint.
+     Each listens for a target angle (rad) on its own gz topic.
+     Uses joint names from arm.xacro (include that first). -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- =====================================================================
+       Properties: PID gains shared by both arm joints
+       (tune if the arm oscillates or sags under gravity)
+       ===================================================================== -->
+  <xacro:property name="arm_p_gain" value="20.0"/>
+  <xacro:property name="arm_i_gain" value="0.1"/>
+  <xacro:property name="arm_d_gain" value="1.0"/>
+
+  <!-- joint: joint name; the command topic is /<joint>/cmd_pos -->
+  <xacro:macro name="arm_joint_position_controller" params="joint">
+    <gazebo>
+      <plugin filename="gz-sim-joint-position-controller-system"
+              name="gz::sim::systems::JointPositionController">
+        <joint_name>${joint}</joint_name>
+        <topic>/${joint}/cmd_pos</topic>
+        <p_gain>${arm_p_gain}</p_gain>
+        <i_gain>${arm_i_gain}</i_gain>
+        <d_gain>${arm_d_gain}</d_gain>
+        <!-- Never ask for more torque than the joint's effort limit -->
+        <cmd_max>${arm_joint_effort}</cmd_max>
+        <cmd_min>${-arm_joint_effort}</cmd_min>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:arm_joint_position_controller joint="arm_base_forearm_joint"/>
+  <xacro:arm_joint_position_controller joint="forearm_hand_joint"/>
+
+</robot>

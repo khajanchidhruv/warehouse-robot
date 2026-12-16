@@ -1,0 +1,46 @@
+<launch>
+    <!-- Paths -->
+    <let name="urdf_path"
+         value="$(find-pkg-share mobile_robot)/urdf/robot.urdf.xacro" />
+    <let name="bridge_config_path"
+         value="$(find-pkg-share mobile_robot)/config/gazebo_bridge.yaml" />
+
+    <!-- World to load: any world file name/path Gazebo can find -->
+    <arg name="world" default="empty.sdf" />
+
+    <!-- Publishes the robot's TF tree from the URDF, using Gazebo's clock
+         and the joint states bridged from Gazebo -->
+    <node pkg="robot_state_publisher" exec="robot_state_publisher">
+        <param name="robot_description" value="$(command 'xacro $(var urdf_path)')" type="str" />
+        <param name="use_sim_time" value="true" />
+    </node>
+
+    <!-- Gazebo Harmonic: -r starts the simulation running instead of paused -->
+    <include file="$(find-pkg-share ros_gz_sim)/launch/gz_sim.launch.py">
+        <arg name="gz_args" value="$(var world) -r" />
+    </include>
+
+    <!-- Spawn the robot in Gazebo from the robot_description topic -->
+    <node pkg="ros_gz_sim" exec="create"
+          args="-topic robot_description -name mobile_robot" />
+
+    <!-- Bridge topics between Gazebo and ROS 2 (see config/gazebo_bridge.yaml) -->
+    <node pkg="ros_gz_bridge" exec="parameter_bridge">
+        <param name="config_file" value="$(var bridge_config_path)" />
+        <param name="use_sim_time" value="true" />
+    </node>
+
+    <!-- ros2_control: start the controllers defined in config/ros2_controllers.yaml.
+         Each spawner waits for the controller_manager that the gz_ros2_control
+         plugin starts inside Gazebo once the robot is spawned, then loads,
+         configures and activates its controller, and exits. -->
+    <node pkg="controller_manager" exec="spawner"
+          args="joint_state_broadcaster --controller-manager /controller_manager --controller-manager-timeout 60">
+        <param name="use_sim_time" value="true" />
+    </node>
+
+    <node pkg="controller_manager" exec="spawner"
+          args="wheel_velocity_controller --controller-manager /controller_manager --controller-manager-timeout 60">
+        <param name="use_sim_time" value="true" />
+    </node>
+</launch>

@@ -1,0 +1,54 @@
+# ros_gz_bridge configuration: which topics cross between Gazebo and ROS 2.
+# gz topic names match the plugin <topic> settings in urdf/mobile_base_gazebo.xacro.
+
+# Simulation clock (so ROS nodes with use_sim_time follow Gazebo time)
+- ros_topic_name: "/clock"
+  gz_topic_name: "/clock"
+  ros_type_name: "rosgraph_msgs/msg/Clock"
+  gz_type_name: "gz.msgs.Clock"
+  direction: GZ_TO_ROS
+
+# (No /cmd_vel entry: the wheels are driven by ros2_control, which talks to
+#  ROS directly. /cmd_vel stays a ROS-only topic for your own nodes.)
+
+# Odometry from the OdometryPublisher plugin
+- ros_topic_name: "/odom"
+  gz_topic_name: "/odom"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+# odom -> base_footprint_link transform from the OdometryPublisher plugin
+- ros_topic_name: "/tf"
+  gz_topic_name: "/tf"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+# Arm joint states for robot_state_publisher
+# (wheel joint states come from ros2_control's joint_state_broadcaster)
+- ros_topic_name: "/joint_states"
+  gz_topic_name: "/joint_states"
+  ros_type_name: "sensor_msgs/msg/JointState"
+  gz_type_name: "gz.msgs.Model"
+  direction: GZ_TO_ROS
+
+# Arm target angles (rad) -> JointPositionController plugins (urdf/arm_gazebo.xacro)
+- ros_topic_name: "/arm_base_forearm_joint/cmd_pos"
+  gz_topic_name: "/arm_base_forearm_joint/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/forearm_hand_joint/cmd_pos"
+  gz_topic_name: "/forearm_hand_joint/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+
+# 2D laser scan from the gpu_lidar sensor (urdf/lidar.xacro)
+- ros_topic_name: "/scan"
+  gz_topic_name: "/scan"
+  ros_type_name: "sensor_msgs/msg/LaserScan"
+  gz_type_name: "gz.msgs.LaserScan"
+  direction: GZ_TO_ROS
